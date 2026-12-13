@@ -1,0 +1,36 @@
+# 1. 운영체제(OS) 자동 생성 임시 파일
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# 2. 에디터 및 IDE 개인 설정 폴더
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 3. Python 관련 임시/캐시 파일
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# 4. Java 관련 컴파일 파일
+*.class
+*.jar
+*.war
+out/
+
+# 5. C / C++ 관련 컴파일 및 실행 파일
+*.o
+*.obj
+*.exe
+*.out
+*.app
+a.out
+
+# 6. 알고리즘 테스트용 임시 입력 파일 (필요시 사용)
+input.txt
+output.txt
+
