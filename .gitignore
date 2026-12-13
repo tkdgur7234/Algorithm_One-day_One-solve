@@ -33,4 +33,5 @@ a.out
 # 6. 알고리즘 테스트용 임시 입력 파일 (필요시 사용)
 input.txt
 output.txt
+test.py
 
