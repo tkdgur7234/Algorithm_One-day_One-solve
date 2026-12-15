@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         PS Auto GitHub Uploader (BOJ & Programmers)
 // @namespace    https://github.com/tkdgur7234/Algorithm_One-day_One-solve
-// @version      1.5.0
-// @description  백준 및 프로그래머스 정답 시 GitHub 자동 업로드 및 플랫폼 컬러 배지 README.md 업데이트
+// @version      2.1.0
+// @description  백준 및 프로그래머스 정답 시 단일 파일 업로드, 복습 별표 누적 및 README.md 업데이트
 // @match        https://www.acmicpc.net/submit/*
 // @match        https://www.acmicpc.net/status*
 // @match        https://school.programmers.co.kr/learn/courses/*/lessons/*
@@ -52,10 +52,15 @@
     return { owner, repo, branch, token };
   }
 
-  function getTodayKST() {
+  // KST 기준 날짜(YYYY-MM-DD) 및 분 단위 시간(YYYY-MM-DD HH:MM) 반환
+  function getNowKST() {
     const now = new Date();
     const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
-    return kst.toISOString().slice(0, 10);
+    const iso = kst.toISOString();
+    return {
+      dateOnly: iso.slice(0, 10),
+      dateTimeMinute: `${iso.slice(0, 10)} ${iso.slice(11, 16)}`,
+    };
   }
 
   function sanitizeName(str) {
@@ -78,6 +83,22 @@
     return 'txt';
   }
 
+  function formatDisplayLanguage(lang) {
+    const l = lang.toLowerCase();
+    if (l.includes('python') || l.includes('pypy')) return 'Python';
+    if (l.includes('c++')) return 'C++';
+    if (l === 'c' || l.startsWith('c11') || l.startsWith('c99')) return 'C';
+    if (l.includes('javascript') || l.includes('node')) return 'JavaScript';
+    if (l.includes('typescript')) return 'TypeScript';
+    if (l.includes('java')) return 'Java';
+    if (l.includes('kotlin')) return 'Kotlin';
+    if (l.includes('swift')) return 'Swift';
+    if (l.includes('go')) return 'Go';
+    if (l.includes('rust')) return 'Rust';
+    if (l.includes('c#')) return 'C#';
+    return lang.trim();
+  }
+
   function formatDisplayPlatform(platform) {
     const map = {
       baekjoon: 'Baekjoon',
@@ -94,6 +115,24 @@
       return numMatch ? `Lv. ${numMatch[1]}` : rawLevel;
     }
     return rawLevel.charAt(0).toUpperCase() + rawLevel.slice(1);
+  }
+
+  // 주석에는 초를 제외한 분 단위 시간(YYYY-MM-DD HH:MM)까지 기록
+  function buildHeaderComment(ext, { displayPlatform, displayLevel, safeTitle, dateTimeMinute, displayLanguage, problemUrl }) {
+    const prefix = ext === 'py' ? '#' : '//';
+    const bar = '='.repeat(78);
+    return [
+      `${prefix} ${bar}`,
+      `${prefix} [${displayLevel}] ${safeTitle}`,
+      `${prefix} - 플랫폼: ${displayPlatform}`,
+      `${prefix} - 난이도: ${displayLevel}`,
+      `${prefix} - 풀이 날짜: ${dateTimeMinute}`,
+      `${prefix} - 언어: ${displayLanguage}`,
+      `${prefix} - 문제 링크: ${problemUrl}`,
+      `${prefix} ${bar}`,
+      '',
+      '',
+    ].join('\n');
   }
 
   function toBase64(str) {
@@ -244,7 +283,8 @@
     ].join('\n');
   }
 
-  function insertRowIntoSection(content, sectionPrefix, newRow) {
+  // 문제 링크 기준으로 기존 행을 찾아 다른 날짜 재제출 시 별표(⭐)를 누적하여 최상단 갱신
+  function upsertRowIntoSection(content, sectionPrefix, buildRowFn, linkTarget, todayDate) {
     const lines = content.split('\n');
     const headerIdx = lines.findIndex((line) => line.startsWith(sectionPrefix));
     if (headerIdx === -1) return lines.join('\n');
@@ -259,16 +299,38 @@
     }
     if (dividerIdx === -1) return lines.join('\n');
 
-    let endOfTableIdx = dividerIdx + 1;
-    while (endOfTableIdx < lines.length && lines[endOfTableIdx].startsWith('|')) {
-      if (lines[endOfTableIdx].trim() === newRow.trim()) {
-        return lines.join('\n');
+    // 기존 동일 문제 행 탐색
+    let existingIdx = -1;
+    let existingStars = 0;
+    let existingDate = '';
+
+    let idx = dividerIdx + 1;
+    while (idx < lines.length && lines[idx].startsWith('|')) {
+      if (lines[idx].includes(linkTarget)) {
+        existingIdx = idx;
+        const cols = lines[idx].split('|').map((c) => c.trim());
+        existingDate = cols[1] || '';
+        const starMatches = lines[idx].match(/⭐/g);
+        existingStars = starMatches ? starMatches.length : 0;
+        break;
       }
-      endOfTableIdx++;
+      idx++;
     }
 
+    let nextStars = 0;
+    if (existingIdx !== -1) {
+      // 같은 날짜에 재제출한 경우 별 개수를 늘리지 않고 유지, 다른 날짜라면 별 1개 추가
+      nextStars = existingDate === todayDate ? existingStars : existingStars + 1;
+      lines.splice(existingIdx, 1);
+    }
+
+    const starSuffix = nextStars > 0 ? ` ${'⭐'.repeat(nextStars)}` : '';
+    const newRow = buildRowFn(starSuffix);
+
+    // 최신 풀이 행을 최상단(구분선 바로 아래)에 배치
     lines.splice(dividerIdx + 1, 0, newRow);
 
+    // 섹션 카운트 갱신
     let rowCount = 0;
     for (let i = dividerIdx + 1; i < lines.length; i++) {
       if (lines[i].startsWith('|')) rowCount++;
@@ -287,33 +349,32 @@
     }
 
     const safeTitle = sanitizeName(`${problemId}. ${title}`);
-    const folderPath = `${platform}/${level}/${safeTitle}`;
     const ext = getExtension(language);
-    const codePath = `${folderPath}/solution.${ext}`;
-    const subReadmePath = `${folderPath}/README.md`;
-    const today = getTodayKST();
+    const filePath = `${platform}/${level}/${safeTitle}.${ext}`;
+    const { dateOnly, dateTimeMinute } = getNowKST();
 
     const displayPlatform = formatDisplayPlatform(platform);
     const displayLevel = formatDisplayLevel(platform, level);
+    const displayLanguage = formatDisplayLanguage(language);
     const badgeMarkdown = PLATFORM_BADGES[platform] || displayPlatform;
 
     try {
-      showToast(`⏳ GitHub 업로드 중... (${safeTitle})`);
+      showToast(`⏳ GitHub 업로드 중... (${safeTitle}.${ext})`);
 
-      await putGitHubFile(codePath, code, `feat(${platform}): solve ${safeTitle}`, cfg);
+      // 1. 주석(분 단위 시간 포함) + 코드 결합 후 단일 파일 업로드
+      const headerComment = buildHeaderComment(ext, {
+        displayPlatform,
+        displayLevel,
+        safeTitle,
+        dateTimeMinute,
+        displayLanguage,
+        problemUrl,
+      });
+      const fullContent = headerComment + code.trimStart();
 
-      const subReadmeContent = [
-        `### [${displayLevel}] ${safeTitle}`,
-        '',
-        `- **플랫폼:** ${displayPlatform}`,
-        `- **난이도:** ${displayLevel}`,
-        `- **풀이 날짜:** ${today}`,
-        `- **언어:** ${language}`,
-        `- **문제 링크:** [바로가기](${problemUrl})`,
-      ].join('\n');
+      await putGitHubFile(filePath, fullContent, `feat(${platform}): solve ${safeTitle}`, cfg);
 
-      await putGitHubFile(subReadmePath, subReadmeContent, `docs(${platform}): add README for ${safeTitle}`, cfg);
-
+      // 2. 루트 README.md 목록 업데이트 (일자까지만 표시 + 재풀이 시 별표 누적)
       const rootReadme = await getGitHubFile('README.md', cfg);
       let content = rootReadme ? fromBase64(rootReadme.content) : getDefaultReadmeTemplate();
 
@@ -321,22 +382,31 @@
         content = getDefaultReadmeTemplate();
       }
 
-      const encodedFolder = folderPath.split('/').map(encodeURIComponent).join('/');
-      const linkText = `[${safeTitle}](./${encodedFolder})`;
+      const encodedFile = filePath.split('/').map(encodeURIComponent).join('/');
+      const linkTarget = `](./${encodedFile})`;
 
-      const allTableRow = `| ${today} | ${badgeMarkdown} | ${displayLevel} | ${linkText} | ${language} |`;
-      const platformTableRow = `| ${today} | ${displayLevel} | ${linkText} | ${language} |`;
+      const buildAllRow = (starSuffix) =>
+        `| ${dateOnly} | ${badgeMarkdown} | ${displayLevel} | [${safeTitle}${starSuffix}](./${encodedFile}) | ${displayLanguage} |`;
 
-      let updatedContent = insertRowIntoSection(content, '#### 전체 풀이 기록', allTableRow);
+      const buildPlatformRow = (starSuffix) =>
+        `| ${dateOnly} | ${displayLevel} | [${safeTitle}${starSuffix}](./${encodedFile}) | ${displayLanguage} |`;
+
+      let updatedContent = upsertRowIntoSection(content, '#### 전체 풀이 기록', buildAllRow, linkTarget, dateOnly);
       if (PLATFORM_BADGES[platform]) {
-        updatedContent = insertRowIntoSection(updatedContent, `#### ${PLATFORM_BADGES[platform]}`, platformTableRow);
+        updatedContent = upsertRowIntoSection(
+          updatedContent,
+          `#### ${PLATFORM_BADGES[platform]}`,
+          buildPlatformRow,
+          linkTarget,
+          dateOnly
+        );
       }
 
       if (updatedContent !== content) {
         await putGitHubFile('README.md', updatedContent.trim() + '\n', `docs: update solved list (${safeTitle})`, cfg);
       }
 
-      showToast(`✅ GitHub 업로드 완료: ${folderPath}`);
+      showToast(`✅ GitHub 업로드 완료: ${filePath}`);
     } catch (err) {
       console.error('[PS Uploader Error]', err);
       showToast(`❌ 업로드 실패: ${err.message}`, true);
@@ -383,7 +453,7 @@
         document.querySelector('#tour7 .btn-dark') ||
         document.querySelector('.editor-language-button') ||
         document.querySelector('button[data-toggle="dropdown"]');
-      const language = langBtn ? langBtn.textContent.trim() : 'Python3';
+      const language = langBtn ? langBtn.textContent.trim() : 'Python';
 
       return { problemId, title, level, language };
     }
@@ -425,7 +495,7 @@
           const cmEl = document.querySelector('.CodeMirror');
           const code = cmEl && cmEl.CodeMirror ? cmEl.CodeMirror.getValue() : document.getElementById('source')?.value || '';
           const langSelect = document.getElementById('language');
-          const language = langSelect ? langSelect.options[langSelect.selectedIndex].text : 'Python 3';
+          const language = langSelect ? langSelect.options[langSelect.selectedIndex].text : 'Python';
           if (code) {
             localStorage.setItem(`boj_pending_${problemId}`, JSON.stringify({ code, language, ts: Date.now() }));
           }
