@@ -3,12 +3,11 @@ name: Update Algorithm README
 on:
   push:
     branches:
-      - main # 기본 브랜치가 master라면 master로 수정하세요.
+      - main
 
 jobs:
   update-readme:
     runs-on: ubuntu-latest
-    # Actions 자체가 만든 커밋으로 인해 무한 반복 실행되는 것을 방지
     if: github.actor != 'github-actions[bot]'
 
     steps:
@@ -22,12 +21,12 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Run README update script
+      - name: Run README update and folder organize script
         run: python .github/scripts/update_readme.py
 
-      - name: Commit and push updated README
+      - name: Commit and push updated files
         run: |
-          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add README.md
-          git diff --quiet && git diff --staged --quiet || (git commit -m "docs: update solved problem list in README" && git push)
+          git add -A
+          git diff --quiet && git diff --staged --quiet || (git commit -m "docs: organize folder and update README" && git push)
