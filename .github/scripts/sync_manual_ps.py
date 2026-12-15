@@ -6,16 +6,19 @@ from datetime import datetime, timedelta, timezone
 kst = timezone(timedelta(hours=9))
 today = datetime.now(kst).strftime("%Y-%m-%d")
 
+# 한글 경로 깨짐 방지(-c core.quotepath=false) 및 추가(A)·수정(M) 파일 모두 감지
 cmd = [
     "git",
+    "-c",
+    "core.quotepath=false",
     "diff-tree",
     "--no-commit-id",
     "--name-only",
     "-r",
-    "--diff-filter=A",
+    "--diff-filter=AM",
     "HEAD",
 ]
-added_files = subprocess.check_output(cmd).decode("utf-8").splitlines()
+changed_files = subprocess.check_output(cmd).decode("utf-8").splitlines()
 
 platform_badges = {
     "baekjoon": "[![Baekjoon](https://img.shields.io/badge/Baekjoon-0076C0?style=flat-square)](https://www.acmicpc.net)",
@@ -46,7 +49,9 @@ def format_level(platform: str, raw_level: str) -> str:
     return raw_level.capitalize()
 
 
-def insert_row(content: str, section_prefix: str, new_row: str) -> str:
+def insert_row(
+    content: str, section_prefix: str, new_row: str, link_target: str
+) -> str:
     lines = content.splitlines()
     header_idx = next(
         (i for i, l in enumerate(lines) if l.startswith(section_prefix)), -1
@@ -64,9 +69,10 @@ def insert_row(content: str, section_prefix: str, new_row: str) -> str:
     if divider_idx == -1:
         return content
 
+    # 동일 문제 링크가 이미 표에 있으면 중복 삽입 방지
     idx = divider_idx + 1
     while idx < len(lines) and lines[idx].startswith("|"):
-        if lines[idx].strip() == new_row.strip():
+        if link_target in lines[idx]:
             return content
         idx += 1
 
@@ -90,7 +96,7 @@ with open(readme_path, "r", encoding="utf-8") as f:
     content = f.read()
 
 updated = content
-for file_path in added_files:
+for file_path in changed_files:
     parts = file_path.split("/")
     if len(parts) == 3 and parts[0] in platform_badges:
         platform_key, raw_level, filename = parts
@@ -107,8 +113,10 @@ for file_path in added_files:
         all_row = f"| {today} | {badge} | {display_level} | {link} | {language} |"
         plat_row = f"| {today} | {display_level} | {link} | {language} |"
 
-        updated = insert_row(updated, "#### 전체 풀이 기록", all_row)
-        updated = insert_row(updated, f"#### {badge}", plat_row)
+        updated = insert_row(
+            updated, "#### 전체 풀이 기록", all_row, f"](./{encoded_path})"
+        )
+        updated = insert_row(updated, f"#### {badge}", plat_row, f"](./{encoded_path})")
 
 if updated != content:
     with open(readme_path, "w", encoding="utf-8") as f:
