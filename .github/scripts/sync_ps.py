@@ -309,7 +309,6 @@ def main():
             f.write("\n".join(p_lines).strip() + "\n")
 
     # 7. 루트 README.md 작성
-    all_badge = "[![All](https://img.shields.io/badge/All_Problems-333333?style=flat-square)](./docs/ALL.md)"
     recent_items = history_rows[:RECENT_LIMIT]
 
     def fmt_stat(u_cnt: int, t_cnt: int) -> str:
@@ -329,7 +328,7 @@ def main():
         "",
         "#### 풀이 현황 및 전체 아카이브",
         "",
-        f"- {all_badge} · {fmt_stat(unique_total, total_solves)} (전체 목록 보기)",
+        f"- [**전체 문제**](./docs/ALL.md) · {fmt_stat(unique_total, total_solves)}",
         f"- {PLATFORMS['baekjoon']['badge'].replace('https://www.acmicpc.net', './docs/BAEKJOON.md')} · {fmt_stat(*plat_stats['baekjoon'])}",
         f"- {PLATFORMS['programmers']['badge'].replace('https://school.programmers.co.kr', './docs/PROGRAMMERS.md')} · {fmt_stat(*plat_stats['programmers'])}",
         f"- {PLATFORMS['swea']['badge'].replace('https://swexpertacademy.com', './docs/SWEA.md')} · {fmt_stat(*plat_stats['swea'])}",
