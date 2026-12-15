@@ -1,0 +1,50 @@
+name: Sync PS Archive and README
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'baekjoon/**'
+      - 'programmers/**'
+      - 'swea/**'
+      - 'leetcode/**'
+      - '.github/scripts/sync_ps.py'
+
+concurrency:
+  group: sync-ps-archive
+  cancel-in-progress: false
+
+jobs:
+  sync-archive:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Generate README and docs archive
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          TARGET_SHA: ${{ github.sha }}
+        run: python .github/scripts/sync_ps.py
+
+      - name: Commit and push updated docs
+        run: |
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add README.md docs/
+          if ! git diff --quiet || ! git diff --staged --quiet; then
+            git commit -m "docs: sync solved archive and README"
+            git pull --rebase origin main
+            git push
+          fi
