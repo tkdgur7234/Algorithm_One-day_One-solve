@@ -1,7 +1,7 @@
 T = int(input())
 for t in range(T):
     N, M = map(int, input().split())
-    
+
     fly = [list(map(int, input().split())) for _ in range(N)]
     max_killed = 0
     for r in range(N - M + 1):
