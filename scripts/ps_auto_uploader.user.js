@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PS Auto GitHub Uploader (BOJ & Programmers)
 // @namespace    https://github.com/tkdgur7234/Algorithm_One-day_One-solve
-// @version      1.2.0
+// @version      1.3.0
 // @description  백준 및 프로그래머스 정답 시 GitHub 자동 업로드 및 5개 섹션 README.md 업데이트
 // @match        https://www.acmicpc.net/submit/*
 // @match        https://www.acmicpc.net/status*
@@ -18,7 +18,6 @@
 (function () {
   'use strict';
 
-  // 메뉴에서 레포지토리, 브랜치, 토큰 통합 설정 (다른 사용자도 코드 수정 없이 사용 가능)
   GM_registerMenuCommand('[PS Uploader] GitHub 설정 (레포지토리 & 토큰)', () => {
     const currentRepo = GM_getValue('github_repo', 'tkdgur7234/Algorithm_One-day_One-solve');
     const repo = prompt('GitHub 저장소를 "아이디/레포이름" 형식으로 입력하세요:', currentRepo);
@@ -176,38 +175,49 @@
     }, 4500);
   }
 
-  // 기본 5개 섹션 README 템플릿 (사용 설명서 GUIDE.md 링크 포함)
+  // 깔끔하게 여백과 폰트를 정돈한 5개 섹션 README 템플릿
   function getDefaultReadmeTemplate() {
     return [
-      '# 📚 1일 1알고리즘 풀이 기록 (Algorithm One-day One-solve)',
+      '## Algorithm One-day One-solve',
       '',
-      '> 📖 **자동 업로드 스크립트 설치 및 사용 방법:** [GUIDE.md 바로가기](./GUIDE.md)',
+      '> 자동 업로드 스크립트 설치 및 사용 가이드: [GUIDE.md](./GUIDE.md)',
       '',
-      '## 📌 전체 풀이 기록 (총 0문제)',
+      '<br>',
+      '',
+      '### 전체 풀이 기록 (총 0문제)',
+      '',
       '| 풀이 날짜 | 플랫폼 | 난이도 | 문제 번호 및 제목 | 언어 |',
       '| :---: | :---: | :---: | :--- | :---: |',
       '',
+      '<br>',
+      '',
       '---',
       '',
-      '## 🟢 백준 (Baekjoon) (총 0문제)',
+      '<br>',
+      '',
+      '### 백준 (Baekjoon) (총 0문제)',
+      '',
       '| 풀이 날짜 | 난이도 | 문제 번호 및 제목 | 언어 |',
       '| :---: | :---: | :--- | :---: |',
       '',
-      '---',
+      '<br>',
       '',
-      '## 🔵 프로그래머스 (Programmers) (총 0문제)',
+      '### 프로그래머스 (Programmers) (총 0문제)',
+      '',
       '| 풀이 날짜 | 난이도 | 문제 번호 및 제목 | 언어 |',
       '| :---: | :---: | :--- | :---: |',
       '',
-      '---',
+      '<br>',
       '',
-      '## 🟡 SWEA (총 0문제)',
+      '### SWEA (총 0문제)',
+      '',
       '| 풀이 날짜 | 난이도 | 문제 번호 및 제목 | 언어 |',
       '| :---: | :---: | :--- | :---: |',
       '',
-      '---',
+      '<br>',
       '',
-      '## 🟠 LeetCode (총 0문제)',
+      '### LeetCode (총 0문제)',
+      '',
       '| 풀이 날짜 | 난이도 | 문제 번호 및 제목 | 언어 |',
       '| :---: | :---: | :--- | :---: |',
       '',
@@ -221,7 +231,7 @@
 
     let dividerIdx = -1;
     for (let i = headerIdx + 1; i < lines.length; i++) {
-      if (lines[i].startsWith('## ')) break;
+      if (lines[i].startsWith('### ')) break;
       if (lines[i].startsWith('| :---:')) {
         dividerIdx = i;
         break;
@@ -283,7 +293,7 @@
       const rootReadme = await getGitHubFile('README.md', cfg);
       let content = rootReadme ? fromBase64(rootReadme.content) : getDefaultReadmeTemplate();
 
-      if (!content.includes('## 📌 전체 풀이 기록')) {
+      if (!content.includes('### 전체 풀이 기록')) {
         content = getDefaultReadmeTemplate();
       }
 
@@ -294,13 +304,13 @@
       const platformTableRow = `| ${today} | ${level} | ${linkText} | ${language} |`;
 
       const platformHeaderMap = {
-        baekjoon: '## 🟢 백준 (Baekjoon)',
-        programmers: '## 🔵 프로그래머스 (Programmers)',
-        swea: '## 🟡 SWEA',
-        leetcode: '## 🟠 LeetCode',
+        baekjoon: '### 백준 (Baekjoon)',
+        programmers: '### 프로그래머스 (Programmers)',
+        swea: '### SWEA',
+        leetcode: '### LeetCode',
       };
 
-      let updatedContent = insertRowIntoSection(content, '## 📌 전체 풀이 기록', allTableRow);
+      let updatedContent = insertRowIntoSection(content, '### 전체 풀이 기록', allTableRow);
       const targetSectionPrefix = platformHeaderMap[platform];
       if (targetSectionPrefix) {
         updatedContent = insertRowIntoSection(updatedContent, targetSectionPrefix, platformTableRow);
