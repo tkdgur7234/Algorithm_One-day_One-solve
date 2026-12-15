@@ -17,11 +17,11 @@ cmd = [
 ]
 added_files = subprocess.check_output(cmd).decode("utf-8").splitlines()
 
-platform_map = {
-    "baekjoon": ("Baekjoon", "#### Baekjoon"),
-    "programmers": ("Programmers", "#### Programmers"),
-    "swea": ("SWEA", "#### SWEA"),
-    "leetcode": ("LeetCode", "#### LeetCode"),
+platform_badges = {
+    "baekjoon": "[![Baekjoon](https://img.shields.io/badge/Baekjoon-0076C0?style=flat-square)](https://www.acmicpc.net)",
+    "programmers": "[![Programmers](https://img.shields.io/badge/Programmers-1E2B37?style=flat-square)](https://school.programmers.co.kr)",
+    "swea": "[![SWEA](https://img.shields.io/badge/SWEA-0057B8?style=flat-square)](https://swexpertacademy.com)",
+    "leetcode": "[![LeetCode](https://img.shields.io/badge/LeetCode-FFA116?style=flat-square&logo=leetcode&logoColor=white)](https://leetcode.com)",
 }
 
 ext_lang_map = {
@@ -42,8 +42,8 @@ def format_level(platform: str, raw_level: str) -> str:
         m = re.search(r"(\d+)", raw_level)
         return f"Lv. {m.group(1)}" if m else raw_level
     if platform == "swea":
-        return raw_level.upper()  # d1 -> D1, d2 -> D2
-    return raw_level.capitalize()  # medium -> Medium, silver -> Silver
+        return raw_level.upper()
+    return raw_level.capitalize()
 
 
 def insert_row(content: str, section_prefix: str, new_row: str) -> str:
@@ -92,26 +92,23 @@ with open(readme_path, "r", encoding="utf-8") as f:
 updated = content
 for file_path in added_files:
     parts = file_path.split("/")
-    # 예: swea/d2/1954. 달팽이 숫자.py (총 3단계 경로)
-    if len(parts) == 3 and parts[0] in platform_map:
+    if len(parts) == 3 and parts[0] in platform_badges:
         platform_key, raw_level, filename = parts
         name_without_ext, ext = os.path.splitext(filename)
         if ext not in ext_lang_map:
             continue
 
-        display_platform, section_header = platform_map[platform_key]
+        badge = platform_badges[platform_key]
         display_level = format_level(platform_key, raw_level)
         language = ext_lang_map[ext]
         encoded_path = "/".join(p.replace(" ", "%20") for p in parts)
         link = f"[{name_without_ext}](./{encoded_path})"
 
-        all_row = (
-            f"| {today} | {display_platform} | {display_level} | {link} | {language} |"
-        )
+        all_row = f"| {today} | {badge} | {display_level} | {link} | {language} |"
         plat_row = f"| {today} | {display_level} | {link} | {language} |"
 
         updated = insert_row(updated, "#### 전체 풀이 기록", all_row)
-        updated = insert_row(updated, section_header, plat_row)
+        updated = insert_row(updated, f"#### {badge}", plat_row)
 
 if updated != content:
     with open(readme_path, "w", encoding="utf-8") as f:

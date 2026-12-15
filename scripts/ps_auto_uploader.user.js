@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         PS Auto GitHub Uploader (BOJ & Programmers)
 // @namespace    https://github.com/tkdgur7234/Algorithm_One-day_One-solve
-// @version      1.4.0
-// @description  백준 및 프로그래머스 정답 시 GitHub 자동 업로드 및 모던 README.md 업데이트
+// @version      1.5.0
+// @description  백준 및 프로그래머스 정답 시 GitHub 자동 업로드 및 플랫폼 컬러 배지 README.md 업데이트
 // @match        https://www.acmicpc.net/submit/*
 // @match        https://www.acmicpc.net/status*
 // @match        https://school.programmers.co.kr/learn/courses/*/lessons/*
@@ -36,6 +36,13 @@
     GM_setValue('github_token', token.trim());
     alert(`설정이 저장되었습니다.\n- 저장소: ${repo.trim()}\n- 브랜치: ${branch.trim() || 'main'}`);
   });
+
+  const PLATFORM_BADGES = {
+    baekjoon: '[![Baekjoon](https://img.shields.io/badge/Baekjoon-0076C0?style=flat-square)](https://www.acmicpc.net)',
+    programmers: '[![Programmers](https://img.shields.io/badge/Programmers-1E2B37?style=flat-square)](https://school.programmers.co.kr)',
+    swea: '[![SWEA](https://img.shields.io/badge/SWEA-0057B8?style=flat-square)](https://swexpertacademy.com)',
+    leetcode: '[![LeetCode](https://img.shields.io/badge/LeetCode-FFA116?style=flat-square&logo=leetcode&logoColor=white)](https://leetcode.com)',
+  };
 
   function getConfig() {
     const repoFull = GM_getValue('github_repo', '');
@@ -71,7 +78,6 @@
     return 'txt';
   }
 
-  // README 표기용 플랫폼명 포맷팅
   function formatDisplayPlatform(platform) {
     const map = {
       baekjoon: 'Baekjoon',
@@ -82,7 +88,6 @@
     return map[platform] || platform;
   }
 
-  // README 표기용 난이도 포맷팅 (디렉토리명 lv0 -> Lv. 0, silver -> Silver)
   function formatDisplayLevel(platform, rawLevel) {
     if (platform === 'programmers') {
       const numMatch = rawLevel.match(/(\d+)/);
@@ -195,7 +200,6 @@
     }, 4500);
   }
 
-  // 모던하고 절제된 5개 섹션 README 템플릿
   function getDefaultReadmeTemplate() {
     return [
       '### Algorithm One-day One-solve',
@@ -211,28 +215,28 @@
       '',
       '<br>',
       '',
-      '#### Baekjoon · 0',
+      `#### ${PLATFORM_BADGES.baekjoon} · 0`,
       '',
       '| 날짜 | 난이도 | 문제 | 언어 |',
       '| :---: | :---: | :--- | :---: |',
       '',
       '<br>',
       '',
-      '#### Programmers · 0',
+      `#### ${PLATFORM_BADGES.programmers} · 0`,
       '',
       '| 날짜 | 난이도 | 문제 | 언어 |',
       '| :---: | :---: | :--- | :---: |',
       '',
       '<br>',
       '',
-      '#### SWEA · 0',
+      `#### ${PLATFORM_BADGES.swea} · 0`,
       '',
       '| 날짜 | 난이도 | 문제 | 언어 |',
       '| :---: | :---: | :--- | :---: |',
       '',
       '<br>',
       '',
-      '#### LeetCode · 0',
+      `#### ${PLATFORM_BADGES.leetcode} · 0`,
       '',
       '| 날짜 | 난이도 | 문제 | 언어 |',
       '| :---: | :---: | :--- | :---: |',
@@ -283,16 +287,15 @@
     }
 
     const safeTitle = sanitizeName(`${problemId}. ${title}`);
-    // 디렉토리는 소문자 형태 유지 (예: programmers/lv0/..., baekjoon/silver/...)
     const folderPath = `${platform}/${level}/${safeTitle}`;
     const ext = getExtension(language);
     const codePath = `${folderPath}/solution.${ext}`;
     const subReadmePath = `${folderPath}/README.md`;
     const today = getTodayKST();
 
-    // README 표시용 텍스트 변환 (예: Lv. 0, Silver, Programmers)
     const displayPlatform = formatDisplayPlatform(platform);
     const displayLevel = formatDisplayLevel(platform, level);
+    const badgeMarkdown = PLATFORM_BADGES[platform] || displayPlatform;
 
     try {
       showToast(`⏳ GitHub 업로드 중... (${safeTitle})`);
@@ -314,27 +317,19 @@
       const rootReadme = await getGitHubFile('README.md', cfg);
       let content = rootReadme ? fromBase64(rootReadme.content) : getDefaultReadmeTemplate();
 
-      if (!content.includes('#### 전체 풀이 기록')) {
+      if (!content.includes(PLATFORM_BADGES.baekjoon)) {
         content = getDefaultReadmeTemplate();
       }
 
       const encodedFolder = folderPath.split('/').map(encodeURIComponent).join('/');
       const linkText = `[${safeTitle}](./${encodedFolder})`;
 
-      const allTableRow = `| ${today} | ${displayPlatform} | ${displayLevel} | ${linkText} | ${language} |`;
+      const allTableRow = `| ${today} | ${badgeMarkdown} | ${displayLevel} | ${linkText} | ${language} |`;
       const platformTableRow = `| ${today} | ${displayLevel} | ${linkText} | ${language} |`;
 
-      const platformHeaderMap = {
-        baekjoon: '#### Baekjoon',
-        programmers: '#### Programmers',
-        swea: '#### SWEA',
-        leetcode: '#### LeetCode',
-      };
-
       let updatedContent = insertRowIntoSection(content, '#### 전체 풀이 기록', allTableRow);
-      const targetSectionPrefix = platformHeaderMap[platform];
-      if (targetSectionPrefix) {
-        updatedContent = insertRowIntoSection(updatedContent, targetSectionPrefix, platformTableRow);
+      if (PLATFORM_BADGES[platform]) {
+        updatedContent = insertRowIntoSection(updatedContent, `#### ${PLATFORM_BADGES[platform]}`, platformTableRow);
       }
 
       if (updatedContent !== content) {
