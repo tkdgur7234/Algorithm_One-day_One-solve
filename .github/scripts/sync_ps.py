@@ -374,6 +374,33 @@ def main():
         readme_lines.append(
             f"| {it['date']} | {it['badge']} | {it['level']} | {link} | {it['language']} |"
         )
+    readme_lines.extend(
+        [
+            "",
+            "<br>",
+            "",
+            "---",
+            "",
+            "<details>",
+            "<summary><strong>System Architecture & Engineering Notes</strong></summary>",
+            "",
+            "<br>",
+            "",
+            "#### 1. 업로드와 문서 집계의 파이프라인 분리",
+            "- **Browser (Violentmonkey):** 정답 판정 시 메타데이터 주석이 포함된 단일 소스 파일 1개만 GitHub Contents API로 커밋합니다.",
+            "- **CI (GitHub Actions):** 문제 디렉터리(`baekjoon/`, `programmers/`, `swea/`, `leetcode/`) 변경을 감지해 루트 `README.md`(최근 10건 대시보드)와 `docs/*.md`(전체·플랫폼별 아카이브)를 일괄 재계산합니다.",
+            "- 자동 업로드(BOJ·Programmers)와 수동 푸시(SWEA·LeetCode)가 동일한 집계 로직을 타며, 브라우저와 Actions가 같은 문서를 동시에 수정해 발생하는 Git 충돌을 구조적으로 차단했습니다.",
+            "",
+            "#### 2. 해결한 주요 예외 및 엣지 케이스",
+            "- **연속 제출 시 동시성 충돌 방지:** 짧은 간격으로 여러 문제를 제출할 때 발생하는 `non-fast-forward` 푸시 실패를 Actions `concurrency` 직렬화와 푸시 직전 `git pull --rebase`로 방지했습니다.",
+            "- **다중·병합 커밋 누락 방지:** 단일 `HEAD` 비교 대신 `github.event.before..HEAD` 범위를 조회해 여러 문제의 일괄 푸시나 병합 커밋에서도 변경 파일이 누락되지 않도록 처리했습니다.",
+            "- **한글·특수문자 경로 파싱 오류 해결:** Git의 한글 경로 옥탈 이스케이프(`core.quotepath=false`)와 파일명 괄호 `()`로 인한 마크다운 링크 파싱 깨짐(`urllib.parse.quote/unquote`)을 보완했습니다.",
+            "- **비동기 채점 상태 및 서브태스크 처리:** 백준 채점 현황의 CSS 클래스(`.result-ac`, `.result-pac`)와 오답 종료 키워드를 구분해, 서브태스크 만점은 집계하고 부분 점수·오답 시에는 불필요한 폴링 타이머를 즉시 종료합니다.",
+            "- **이력 보존 및 깨진 링크 자가 정리:** 다른 날짜 재풀이 시 기존 기록을 덮어쓰지 않고 `⭐`를 누적하되 당일 중복 제출은 코드만 갱신하며, 파일이 삭제·이름 변경된 경우 디스크 실존 여부를 대조해 깨진 링크를 자동 정리합니다.",
+            "",
+            "</details>",
+        ]
+    )
 
     with open("README.md", "w", encoding="utf-8") as f:
         f.write("\n".join(readme_lines).strip() + "\n")
