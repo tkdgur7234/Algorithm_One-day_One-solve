@@ -311,12 +311,42 @@ def main():
     # 7. 루트 README.md 작성
     recent_items = history_rows[:RECENT_LIMIT]
 
-    def fmt_stat(u_cnt: int, t_cnt: int) -> str:
-        return (
-            f"**{u_cnt}문제**"
-            if u_cnt == t_cnt
-            else f"**{u_cnt}문제** ({t_cnt}회 풀이)"
-        )
+    def make_archive_badge(
+        label: str, count: int, color: str, doc_path: str, logo: str = ""
+    ) -> str:
+        url = f"https://img.shields.io/badge/{label}-{count}-374151?style=for-the-badge&labelColor={color}{logo}"
+        return f"[![{label}]({url})](./{doc_path})"
+
+    archive_badges = " ".join(
+        [
+            make_archive_badge("ALL", unique_total, "111827", "docs/ALL.md"),
+            make_archive_badge(
+                "BAEKJOON",
+                plat_stats["baekjoon"][0],
+                PLATFORMS["baekjoon"]["color"],
+                PLATFORMS["baekjoon"]["doc"],
+            ),
+            make_archive_badge(
+                "PROGRAMMERS",
+                plat_stats["programmers"][0],
+                PLATFORMS["programmers"]["color"],
+                PLATFORMS["programmers"]["doc"],
+            ),
+            make_archive_badge(
+                "SWEA",
+                plat_stats["swea"][0],
+                PLATFORMS["swea"]["color"],
+                PLATFORMS["swea"]["doc"],
+            ),
+            make_archive_badge(
+                "LEETCODE",
+                plat_stats["leetcode"][0],
+                PLATFORMS["leetcode"]["color"],
+                PLATFORMS["leetcode"]["doc"],
+                PLATFORMS["leetcode"]["logo"],
+            ),
+        ]
+    )
 
     readme_lines = [
         "### Algorithm One-day One-solve",
@@ -326,13 +356,9 @@ def main():
         "",
         "<br>",
         "",
-        "#### 풀이 현황 및 전체 아카이브",
+        "#### Archive",
         "",
-        f"- [**전체 문제**](./docs/ALL.md) · {fmt_stat(unique_total, total_solves)}",
-        f"- {PLATFORMS['baekjoon']['badge'].replace('https://www.acmicpc.net', './docs/BAEKJOON.md')} · {fmt_stat(*plat_stats['baekjoon'])}",
-        f"- {PLATFORMS['programmers']['badge'].replace('https://school.programmers.co.kr', './docs/PROGRAMMERS.md')} · {fmt_stat(*plat_stats['programmers'])}",
-        f"- {PLATFORMS['swea']['badge'].replace('https://swexpertacademy.com', './docs/SWEA.md')} · {fmt_stat(*plat_stats['swea'])}",
-        f"- {PLATFORMS['leetcode']['badge'].replace('https://leetcode.com', './docs/LEETCODE.md')} · {fmt_stat(*plat_stats['leetcode'])}",
+        archive_badges,
         "",
         "<br>",
         "",
