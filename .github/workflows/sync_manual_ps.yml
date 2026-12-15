@@ -1,0 +1,37 @@
+name: Sync Manual PS Solutions
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'baekjoon/**'
+      - 'programmers/**'
+      - 'swea/**'
+      - 'leetcode/**'
+
+jobs:
+  update-readme:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Update README for manual files
+        run: python .github/scripts/sync_manual_ps.py
+
+      - name: Commit and push README
+        run: |
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add README.md
+          git diff --quiet && git diff --staged --quiet || (git commit -m "docs: update README for manual solution" && git push)
