@@ -9,22 +9,30 @@ today = datetime.now(kst).strftime("%Y-%m-%d")
 
 PLATFORMS = {
     "baekjoon": {
-        "name": "Baekjoon",
+        "name": "BAEKJOON",
+        "color": "0076C0",
+        "logo": "",
         "doc": "docs/BAEKJOON.md",
-        "badge": "[![Baekjoon](https://img.shields.io/badge/Baekjoon-0076C0?style=flat-square)](https://www.acmicpc.net)",
+        "badge": "[![BAEKJOON](https://img.shields.io/badge/BAEKJOON-0076C0?style=flat-square)](https://www.acmicpc.net)",
     },
     "programmers": {
-        "name": "Programmers",
+        "name": "PROGRAMMERS",
+        "color": "1E2B37",
+        "logo": "",
         "doc": "docs/PROGRAMMERS.md",
         "badge": "[![Programmers](https://img.shields.io/badge/Programmers-1E2B37?style=flat-square)](https://school.programmers.co.kr)",
     },
     "swea": {
         "name": "SWEA",
+        "color": "0057B8",
+        "logo": "",
         "doc": "docs/SWEA.md",
         "badge": "[![SWEA](https://img.shields.io/badge/SWEA-0057B8?style=flat-square)](https://swexpertacademy.com)",
     },
     "leetcode": {
-        "name": "LeetCode",
+        "name": "LEETCODE",
+        "color": "FFA116",
+        "logo": "&logo=leetcode&logoColor=white",
         "doc": "docs/LEETCODE.md",
         "badge": "[![LeetCode](https://img.shields.io/badge/LeetCode-FFA116?style=flat-square&logo=leetcode&logoColor=white)](https://leetcode.com)",
     },
@@ -134,7 +142,6 @@ def parse_existing_rows(path: str) -> list[dict]:
 
         disk_path = os.path.join(*decoded_parts)
         if not os.path.exists(disk_path):
-            # 파일이 삭제되었거나 이름이 변경된 경우 깨진 링크 자동 정리
             continue
 
         plat_key, raw_level, dec_filename = decoded_parts
@@ -181,7 +188,7 @@ def main():
     os.makedirs("docs", exist_ok=True)
     changed_files = get_changed_files()
 
-    # 1. 기존 아카이브 이력 로드 (삭제된 파일의 행은 자동 정리됨)
+    # 1. 기존 아카이브 이력 로드
     history_rows = parse_existing_rows("docs/ALL.md")
     recorded_paths = {r["encoded_path"] for r in history_rows}
 
@@ -374,6 +381,7 @@ def main():
         readme_lines.append(
             f"| {it['date']} | {it['badge']} | {it['level']} | {link} | {it['language']} |"
         )
+
     readme_lines.extend(
         [
             "",
