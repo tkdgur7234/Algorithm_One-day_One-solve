@@ -7,7 +7,7 @@
 
 #### 풀이 현황 및 전체 아카이브
 
-- [![All](https://img.shields.io/badge/All_Problems-333333?style=flat-square)](./docs/ALL.md) · **2문제** (전체 목록 보기)
+- [**전체 문제**](./docs/ALL.md) · **2문제**
 - [![Baekjoon](https://img.shields.io/badge/Baekjoon-0076C0?style=flat-square)](./docs/BAEKJOON.md) · **0문제**
 - [![Programmers](https://img.shields.io/badge/Programmers-1E2B37?style=flat-square)](./docs/PROGRAMMERS.md) · **1문제**
 - [![SWEA](https://img.shields.io/badge/SWEA-0057B8?style=flat-square)](./docs/SWEA.md) · **1문제**
