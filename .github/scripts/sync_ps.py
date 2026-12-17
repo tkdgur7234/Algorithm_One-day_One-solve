@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Sanghyeok Park (tkdgur7234) - PS-Archiver
+# Licensed under the MIT License.
+
 import os
 import re
 import subprocess
@@ -356,9 +359,9 @@ def main():
     )
 
     readme_lines = [
-        "### Algorithm One-day One-solve",
+        "### PS-Archiver",
         "",
-        "연동 및 자동 업로드 설정 방법은 [GUIDE.md](./GUIDE.md)를 참고하세요.  ",
+        "연동 및 자동 업로드 설정 방법은 [GUIDE.md](https://github.com/tkdgur7234/PS-Archiver/blob/main/GUIDE.md)를 참고하세요.  ",
         "다른 날짜에 동일 문제를 다시 풀이할 경우 기존 기록은 유지되며, 새 기록의 문제명 우측에 `⭐` 표시가 누적됩니다.",
         "",
         "<br>",
@@ -396,7 +399,7 @@ def main():
             "",
             "#### 1. 업로드와 문서 집계의 파이프라인 분리",
             "- **Browser (Violentmonkey):** 정답 판정 시 메타데이터 주석이 포함된 단일 소스 파일 1개만 GitHub Contents API로 커밋합니다.",
-            "- **CI (GitHub Actions):** 문제 디렉터리(`baekjoon/`, `programmers/`, `swea/`, `leetcode/`) 변경을 감지해 루트 `README.md`(최근 10건 대시보드)와 `docs/*.md`(전체·플랫폼별 아카이브)를 일괄 재계산합니다.",
+            "- **CI (GitHub Actions Reusable Workflow):** 문제 디렉터리(`baekjoon/`, `programmers/`, `swea/`, `leetcode/`) 변경을 감지해 루트 `README.md`(최근 10건 대시보드)와 `docs/*.md`(전체·플랫폼별 아카이브)를 일괄 재계산합니다.",
             "- 자동 업로드(BOJ·Programmers)와 수동 푸시(SWEA·LeetCode)가 동일한 집계 로직을 타며, 브라우저와 Actions가 같은 문서를 동시에 수정해 발생하는 Git 충돌을 구조적으로 차단했습니다.",
             "",
             "#### 2. 해결한 주요 예외 및 엣지 케이스",
@@ -407,6 +410,14 @@ def main():
             "- **이력 보존 및 깨진 링크 자가 정리:** 다른 날짜 재풀이 시 기존 기록을 덮어쓰지 않고 `⭐`를 누적하되 당일 중복 제출은 코드만 갱신하며, 파일이 삭제·이름 변경된 경우 디스크 실존 여부를 대조해 깨진 링크를 자동 정리합니다.",
             "",
             "</details>",
+            "",
+            "<br>",
+            "",
+            "#### Appendix",
+            "",
+            "- **Engine & Template:** [PS-Archiver](https://github.com/tkdgur7234/PS-Archiver) (`ps-archiver-template/PS-Archiver`)",
+            "- **Author:** Sanghyeok Park ([@tkdgur7234](https://github.com/tkdgur7234))",
+            "- **License:** MIT License",
         ]
     )
 

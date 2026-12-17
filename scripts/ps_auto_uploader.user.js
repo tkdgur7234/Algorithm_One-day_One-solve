@@ -1,8 +1,13 @@
 // ==UserScript==
-// @name         PS Auto GitHub Uploader (BOJ & Programmers)
-// @namespace    https://github.com/tkdgur7234/Algorithm_One-day_One-solve
+// @name         PS-Archiver Auto Uploader (BOJ & Programmers)
+// @namespace    https://github.com/tkdgur7234/PS-Archiver
 // @version      3.0.0
 // @description  백준 및 프로그래머스 정답 시 메타데이터 주석 포함 단일 파일만 업로드 (집계는 GitHub Actions 처리)
+// @author       Sanghyeok Park (tkdgur7234)
+// @homepageURL  https://github.com/tkdgur7234/PS-Archiver
+// @supportURL   https://github.com/tkdgur7234/PS-Archiver/issues
+// @updateURL    https://raw.githubusercontent.com/tkdgur7234/PS-Archiver/main/scripts/ps_auto_uploader.user.js
+// @downloadURL  https://raw.githubusercontent.com/tkdgur7234/PS-Archiver/main/scripts/ps_auto_uploader.user.js
 // @match        https://www.acmicpc.net/submit/*
 // @match        https://www.acmicpc.net/status*
 // @match        https://school.programmers.co.kr/learn/courses/*/lessons/*
@@ -15,11 +20,14 @@
 // @connect      www.acmicpc.net
 // ==/UserScript==
 
+// Copyright (c) 2026 Sanghyeok Park (tkdgur7234) - PS-Archiver
+// Licensed under the MIT License.
+
 (function () {
   'use strict';
 
-  GM_registerMenuCommand('[PS Uploader] GitHub 설정 (레포지토리 & 토큰)', () => {
-    const currentRepo = GM_getValue('github_repo', 'tkdgur7234/Algorithm_One-day_One-solve');
+  GM_registerMenuCommand('[PS-Archiver] GitHub 설정 (레포지토리 & 토큰)', () => {
+    const currentRepo = GM_getValue('github_repo', '아이디/PS-Archiver');
     const repo = prompt('GitHub 저장소를 "아이디/레포이름" 형식으로 입력하세요:', currentRepo);
     if (repo === null) return;
 
@@ -251,14 +259,12 @@
 
       showToast(`✅ 업로드 완료: ${filePath} (목록 자동 집계 중)`);
     } catch (err) {
-      console.error('[PS Uploader Error]', err);
+      console.error('[PS-Archiver Uploader Error]', err);
       showToast(`❌ 업로드 실패: ${err.message}`, true);
     }
   }
 
-  // =========================================================================
-  // 1. 프로그래머스 (Programmers) 핸들러
-  // =========================================================================
+  // 1. 프로그래머스 (Programmers)
   if (location.hostname === 'school.programmers.co.kr') {
     let lastUploadedKey = '';
 
@@ -326,9 +332,7 @@
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
-  // =========================================================================
-  // 2. 백준 (BOJ) 핸들러
-  // =========================================================================
+  // 2. 백준 (BOJ)
   if (location.hostname === 'www.acmicpc.net') {
     if (location.pathname.startsWith('/submit/')) {
       const problemId = location.pathname.split('/')[2];

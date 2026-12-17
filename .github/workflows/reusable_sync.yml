@@ -1,0 +1,58 @@
+# Copyright (c) 2026 Sanghyeok Park (tkdgur7234) - PS-Archiver
+# Licensed under the MIT License.
+
+name: Reusable PS Archive Engine
+
+on:
+  workflow_call:
+    inputs:
+      engine_ref:
+        description: 'Engine branch or tag ref in tkdgur7234/PS-Archiver'
+        required: false
+        type: string
+        default: 'v3'
+
+concurrency:
+  group: sync-ps-archive-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  sync-archive:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+
+    steps:
+      - name: Checkout caller repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Checkout PS-Archiver engine
+        uses: actions/checkout@v4
+        with:
+          repository: tkdgur7234/PS-Archiver
+          ref: ${{ inputs.engine_ref }}
+          path: _ps_archiver_engine
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Generate README and docs archive
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          TARGET_SHA: ${{ github.sha }}
+        run: python _ps_archiver_engine/.github/scripts/sync_ps.py
+
+      - name: Commit and push updated docs
+        run: |
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add README.md docs/
+          if ! git diff --quiet || ! git diff --staged --quiet; then
+            git commit -m "docs: sync solved archive and README"
+            git pull --rebase origin ${{ github.ref_name }}
+            git push origin HEAD:${{ github.ref_name }}
+          fi
