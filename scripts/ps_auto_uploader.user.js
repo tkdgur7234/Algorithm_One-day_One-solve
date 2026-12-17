@@ -1,22 +1,25 @@
 // ==UserScript==
 // @name         PS-Archiver Auto Uploader (BOJ & Programmers)
 // @namespace    https://github.com/tkdgur7234/PS-Archiver
-// @version      3.0.0
+// @version      3.0.1
 // @description  백준 및 프로그래머스 정답 시 메타데이터 주석 포함 단일 파일만 업로드 (집계는 GitHub Actions 처리)
 // @author       Sanghyeok Park (tkdgur7234)
 // @homepageURL  https://github.com/tkdgur7234/PS-Archiver
 // @supportURL   https://github.com/tkdgur7234/PS-Archiver/issues
 // @updateURL    https://raw.githubusercontent.com/tkdgur7234/PS-Archiver/main/scripts/ps_auto_uploader.user.js
 // @downloadURL  https://raw.githubusercontent.com/tkdgur7234/PS-Archiver/main/scripts/ps_auto_uploader.user.js
-// @match        https://www.acmicpc.net/submit/*
-// @match        https://www.acmicpc.net/status*
+// @match        https://*.acmicpc.net/problem/*
+// @match        https://*.acmicpc.net/submit/*
+// @match        https://*.acmicpc.net/status*
 // @match        https://school.programmers.co.kr/learn/courses/*/lessons/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @grant        GM_deleteValue
 // @grant        GM_registerMenuCommand
 // @connect      api.github.com
 // @connect      solved.ac
+// @connect      acmicpc.net
 // @connect      www.acmicpc.net
 // ==/UserScript==
 
@@ -333,7 +336,7 @@
   }
 
   // 2. 백준 (BOJ)
-  if (location.hostname === 'www.acmicpc.net') {
+  if (location.hostname === 'www.acmicpc.net' || location.hostname === 'acmicpc.net') {
     if (location.pathname.startsWith('/submit/')) {
       const problemId = location.pathname.split('/')[2];
       const submitBtn = document.getElementById('submit_button');
@@ -344,7 +347,7 @@
           const langSelect = document.getElementById('language');
           const language = langSelect ? langSelect.options[langSelect.selectedIndex].text : 'Python';
           if (code) {
-            localStorage.setItem(`boj_pending_${problemId}`, JSON.stringify({ code, language, ts: Date.now() }));
+            GM_setValue(`boj_pending_${problemId}`, JSON.stringify({ code, language, ts: Date.now() }));
           }
         });
       }
@@ -410,17 +413,17 @@
         if (resultCell.classList.contains('result-ac') || resultText.includes('맞았습니다')) {
           clearInterval(checkInterval);
 
-          const uploadedSolutions = JSON.parse(localStorage.getItem('boj_uploaded_ids') || '[]');
+          const uploadedSolutions = JSON.parse(GM_getValue('boj_uploaded_ids', '[]'));
           if (uploadedSolutions.includes(solutionId)) return;
 
           const problemId = problemLink.textContent.trim();
-          const pendingRaw = localStorage.getItem(`boj_pending_${problemId}`);
+          const pendingRaw = GM_getValue(`boj_pending_${problemId}`, '');
           if (!pendingRaw) return;
 
           const { code, language } = JSON.parse(pendingRaw);
           uploadedSolutions.push(solutionId);
-          localStorage.setItem('boj_uploaded_ids', JSON.stringify(uploadedSolutions.slice(-100)));
-          localStorage.removeItem(`boj_pending_${problemId}`);
+          GM_setValue('boj_uploaded_ids', JSON.stringify(uploadedSolutions.slice(-100)));
+          GM_deleteValue(`boj_pending_${problemId}`);
 
           const meta = await getBojProblemMeta(problemId);
           await uploadSolution({
